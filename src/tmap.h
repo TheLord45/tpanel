@@ -21,6 +21,11 @@
 
 #include <string>
 #include <vector>
+#ifdef __MACH__
+#include <json/json.h>
+#else
+#include <jsoncpp/json/json.h>
+#endif
 
 #include "tvalidatefile.h"
 
@@ -120,6 +125,12 @@ class TMap : public TValidateFile
         bool readMapJson();
 
     private:
+        MAP_T jsonReadCommon(const Json::Value& block);
+        MAP_BM_T jsonReadBm(const Json::Value& block);
+        MAP_PM_T jsonReadPm(const Json::Value& block);
+        MAP_EVPF_T jsonReadEvpf(const Json::Value& block);
+        MAP_DDSM_T jsonReadDdsm(const Json::Value& block);
+
         std::string mFile;
         MAPS_T mMap;
         bool mError{false};

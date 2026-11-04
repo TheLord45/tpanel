@@ -345,7 +345,7 @@ void TPage::initTsf(const string& name)
     mPage.name = root.get("name", "").asString();
     mPage.width = root.get("width", 0).asInt();
     mPage.height = root.get("height", 0).asInt();
-MSG_DEBUG("Reading page " << mPage.name << " with ID " << mPage.pageID << " with size " << mPage.width << "x" << mPage.height);
+
     Json::Value objects = root["objects"];
 
     for (int idx = 0; idx < static_cast<int>(objects.size()); ++idx)
@@ -379,10 +379,10 @@ MSG_DEBUG("Reading page " << mPage.name << " with ID " << mPage.pageID << " with
     Json::Value srj = root["sr"];
     SR_T bsr;
     bsr.bs = srj["bs"].asString();
-    bsr.cb = srj["cb"].asString();
-    bsr.cf = srj["cf"].asString();
-    bsr.ct = srj["ct"].asString();
-    bsr.ec = srj["ec"].asString();
+    bsr.cb = TPalette::qcolorToCol(srj["cb"].asString());
+    bsr.cf = TPalette::qcolorToCol(srj["cf"].asString());
+    bsr.ct = TPalette::qcolorToCol(srj["ct"].asString());
+    bsr.ec = TPalette::qcolorToCol(srj["ec"].asString());
     bsr.bm = srj["bm"].asString();
     bsr.mi = srj["mi"].asString();
     bsr.fi = srj["fi"].asInt();
@@ -391,19 +391,35 @@ MSG_DEBUG("Reading page " << mPage.name << " with ID " << mPage.pageID << " with
     bsr.ty = srj["ty"].asInt();
     bsr.et = srj["et"].asInt();
     bsr.ww = srj["ww"].asInt();
-    bsr.jt = static_cast<Button::ORIENTATION>(srj["jt"].asInt());
-    bsr.jb = static_cast<Button::ORIENTATION>(srj["jb"].asInt());
+    bsr.fs = srj["fs"].asInt();
+    bsr.ft = srj["ft"].asString();
+    bsr.gr = srj["gr"].asInt();
+    bsr.gx = srj["gx"].asInt();
+    bsr.gy = srj["gy"].asInt();
+    bsr.oo = srj["oo"].asInt();
+    bsr.jt = static_cast<ORIENTATION>(srj.get("jt", ORI_CENTER_MIDDLE).asInt());
+    bsr.jb = static_cast<ORIENTATION>(srj.get("jb", ORI_CENTER_MIDDLE).asInt());
+
+    if (gPageManager && gPageManager->getFonts())
+        bsr.ff = gPageManager->getFonts()->getFileName(srj["ff"].asString());
+    else
+        bsr.ff = srj["ff"].asString();
 
     Json::Value bitmaps = srj["bitmaps"];
 
     for (int idx = 0; idx < static_cast<int>(bitmaps.size()); ++idx)
     {
         bsr.bitmaps[idx].fileName = bitmaps[idx].get("fileName", "").asString();
-        bsr.bitmaps[idx].justification = static_cast<ORIENTATION>(bitmaps[idx].get("justification", 0).asInt());
+        bsr.bitmaps[idx].justification = static_cast<ORIENTATION>(bitmaps[idx].get("justification", ORI_CENTER_MIDDLE).asInt());
         bsr.bitmaps[idx].offsetX = bitmaps[idx].get("offsetX", 0).asInt();
         bsr.bitmaps[idx].offsetY = bitmaps[idx].get("offsetY", 0).asInt();
         bsr.bitmaps[idx].dynamic = bitmaps[idx].get("dynamic", 0).asBool();
     }
+
+    Json::Value grad = srj["gradientColors"];
+
+    for (int idx = 0; idx < static_cast<int>(grad.size()); ++idx)
+        bsr.gradientColors.push_back(TPalette::qcolorToCol(grad[idx].asString()));
 
     sr.push_back(bsr);
 

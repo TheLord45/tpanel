@@ -17,11 +17,6 @@
  */
 
 #include <fstream>
-#ifdef __MACH__
-#include <json/json.h>
-#else
-#include <jsoncpp/json/json.h>
-#endif
 #include <unistd.h>
 
 #include "tmap.h"
@@ -266,7 +261,7 @@ bool TMap::readMapJson()
     string lfile = gPageManager->getSettings()->getMapFileName();
 
     string path = makeFileName(mFile, lfile);
-    const vector<string> elements = { "cm", "am", "lm", "bm", "evpf" };
+    const vector<string> elements = { "cm", "am", "lm", "bm", "strm", "sm", "pm", "evpf", "ddsm" };
 
     if (!isValidFile())
     {
@@ -281,11 +276,7 @@ bool TMap::readMapJson()
     for (const string elem : elements)
     {
         const Json::Value item = root[elem.c_str()];
-        MAP_T map;
-        MAP_BM_T mapBm;
-        MAP_PM_T mapPm;
-        MAP_EVPF_T mapEvpf;
-        MAP_DDSM_T mapDdsm;
+        MSG_DEBUG("Parsing element \"" << elem << "\"");
 
         for (size_t i = 0; i < item.size(); ++i)
         {
@@ -294,13 +285,8 @@ bool TMap::readMapJson()
             if (elem.compare("cm") == 0|| elem.compare("am") == 0 ||
                 elem.compare("lm") == 0 || elem.compare("strm") == 0)
             {
-                map.p = item[index].get("p", "0").asInt();
-                map.c = item[index].get("c", "0").asInt();
-                map.ax = item[index].get("ax", "0").asInt();
-                map.pg = item[index].get("pg", "0").asInt();
-                map.bt = item[index].get("bt", "0").asInt();
-                map.pn = item[index].get("pn", "").asString();
-                map.bn = item[index].get("bn", "").asString();
+                MAP_T map;
+                map = jsonReadCommon(item[index]);
 
                 if (elem.compare("cm") == 0)
                     mMap.map_cm.push_back(map);
@@ -312,56 +298,108 @@ bool TMap::readMapJson()
                     mMap.map_strm.push_back(map);
             }
             else if (elem.compare("bm") == 0)
-            {
-                mapBm.i = item[index].get("i", "").asString();
-                mapBm.id = item[index].get("id", "0").asInt();
-                mapBm.rt = item[index].get("rt", "0").asInt();
-                mapBm.pg = item[index].get("pg", "0").asInt();
-                mapBm.bt = item[index].get("bt", "0").asInt();
-                mapBm.st = item[index].get("st", "0").asInt();
-                mapBm.sl = item[index].get("sl", "0").asInt();
-                mapBm.pn = item[index].get("pn", "").asString();
-                mapBm.bn = item[index].get("bn", "").asString();
-                mapBm.rc = item[index].get("rc", "0").asInt();
-                mMap.map_bm.push_back(mapBm);
-            }
+                mMap.map_bm.push_back(jsonReadBm(item[index]));
             else if (elem.compare("sm") == 0)
-            {
-                mMap.map_sm.push_back(item[index].get("i", "").asString());
-            }
+                mMap.map_sm.push_back(item[index].asString());
             else if (elem.compare("pm") == 0)
-            {
-                mapPm.a = item[index].get("a", "0").asInt();
-                mapPm.t = item[index].get("t", "").asString();
-                mapPm.pg = item[index].get("pg", "0").asInt();
-                mapPm.bt = item[index].get("bt", "0").asInt();
-                mapPm.pn = item[index].get("pn", "").asString();
-                mapPm.bn = item[index].get("bn", "").asString();
-                mMap.map_pm.push_back(mapPm);
-            }
+                mMap.map_pm.push_back(jsonReadPm(item[index]));
             else if (elem.compare("evpf") == 0)
-            {
-                mapEvpf.a = item[index].get("a", "0").asInt();
-                mapEvpf.t = item[index].get("t", "").asString();
-                mapEvpf.pg = item[index].get("pg", "0").asInt();
-                mapEvpf.bt = item[index].get("bt", "0").asInt();
-                mapEvpf.ev = item[index].get("ev", "").asString();
-                mapEvpf.ai = item[index].get("ai", "0").asInt();
-                mMap.map_evpf.push_back(mapEvpf);
-            }
+                mMap.map_evpf.push_back(jsonReadEvpf(item[index]));
             else if (elem.compare("ddsm") == 0)
-            {
-                mapDdsm.ddmt = item[index].get("ddmt", "").asString();
-                mapDdsm.pg = item[index].get("pg", "0").asInt();
-                mapDdsm.bt = item[index].get("bt", "0").asInt();
-                mapDdsm.dds = item[index].get("dds", "").asString();
-                mapDdsm.ddmn = item[index].get("ddmn", "").asString();
-                mMap.map_ddsm.push_back(mapDdsm);
-            }
+                mMap.map_ddsm.push_back(jsonReadDdsm(item[index]));
         }
     }
 
     return true;
+}
+
+TMap::MAP_T TMap::jsonReadCommon(const Json::Value& block)
+{
+    DECL_TRACER("TMap::jsonReadCommon(const Json::Value& block)");
+
+    if (block.isNull() || block.empty())
+        return MAP_T();
+
+    MAP_T map;
+    map.p = block.get("p", 0).asInt();
+    map.c = block.get("c", 0).asInt();
+    map.ax = block.get("ax", 0).asInt();
+    map.pg = block.get("pg", 0).asInt();
+    map.bt = block.get("bt", 0).asInt();
+    map.pn = block.get("pn", "").asString();
+    map.bn = block.get("bn", "").asString();
+    return map;
+}
+
+TMap::MAP_BM_T TMap::jsonReadBm(const Json::Value& block)
+{
+    DECL_TRACER("TMap::jsonReadBm(const Json::Value& block)");
+
+    if (block.isNull() || block.empty())
+        return MAP_BM_T();
+
+    MAP_BM_T map;
+    map.i = block.get("i", "").asString();
+    map.id = block.get("id", 0).asInt();
+    map.rt = block.get("rt", 0).asInt();
+    map.pg = block.get("pg", 0).asInt();
+    map.bt = block.get("bt", 0).asInt();
+    map.st = block.get("st", 0).asInt();
+    map.sl = block.get("sl", 0).asInt();
+    map.pn = block.get("pn", "").asString();
+    map.bn = block.get("bn", "").asString();
+    map.rc = block.get("rc", 0).asInt();
+    return map;
+}
+
+TMap::MAP_PM_T TMap::jsonReadPm(const Json::Value& block)
+{
+    DECL_TRACER("TMap::jsonReadPm(const Json::Value& block)");
+
+    if (block.isNull() || block.empty())
+        return MAP_PM_T();
+
+    MAP_PM_T map;
+    map.a = block.get("a", 0).asInt();
+    map.t = block.get("t", "").asString();
+    map.pg = block.get("pg", 0).asInt();
+    map.bt = block.get("bt", 0).asInt();
+    map.pn = block.get("pn", "").asString();
+    map.bn = block.get("bn", "").asString();
+    return map;
+}
+
+TMap::MAP_EVPF_T TMap::jsonReadEvpf(const Json::Value& block)
+{
+    DECL_TRACER("TMap::jsonReadEvpf(const Json::Value& block)");
+
+    if (block.isNull() || block.empty())
+        return MAP_EVPF_T();
+
+    MAP_EVPF_T map;
+    map.a = block.get("a", 0).asInt();
+    map.t = block.get("t", "").asString();
+    map.pg = block.get("pg", 0).asInt();
+    map.bt = block.get("bt", 0).asInt();
+    map.ev = block.get("ev", "").asString();
+    map.ai = block.get("ai", 0).asInt();
+    return map;
+}
+
+TMap::MAP_DDSM_T TMap::jsonReadDdsm(const Json::Value& block)
+{
+    DECL_TRACER("TMap::jsonReadDdsm(const Json::Value& block)");
+
+    if (block.isNull() || block.empty())
+        return MAP_DDSM_T();
+
+    MAP_DDSM_T map;
+    map.ddmt = block.get("ddmt", "").asString();
+    map.pg = block.get("pg", 0).asInt();
+    map.bt = block.get("bt", 0).asInt();
+    map.dds = block.get("dds", "").asString();
+    map.ddmn = block.get("ddmn", "").asString();
+    return map;
 }
 
 vector<TMap::MAP_T> TMap::findButtons(int port, vector<int>& channels, MAP_TYPE mt)
