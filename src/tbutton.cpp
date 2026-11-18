@@ -790,14 +790,14 @@ bool TButton::initTsf(const Json::Value& object)
     hs = object.get("hs", "").asString();
     bs = object.get("bs", "").asString();
     fb = getButtonFeedback(object.get("fb", "").asString());
-    ap = object.get("ap", 0).asInt();
+    ap = object.get("ap", 1).asInt();
     ad = object.get("ad", 0).asInt();
     ch = object.get("ch", 0).asInt();
-    cp = object.get("cp", 0).asInt();
-    lp = object.get("lp", 0).asInt();
+    cp = object.get("cp", 1).asInt();
+    lp = object.get("lp", 1).asInt();
     lv = object.get("lv", 0).asInt();
     dr = object.get("dr", "").asString();
-    co = object.get("co", 0).asInt();
+    co = object.get("co", 1).asInt();
 
     Json::Value jcm = object["cm"];
 
@@ -806,13 +806,13 @@ bool TButton::initTsf(const Json::Value& object)
 
     va = object.get("va", 0).asInt();
     rm = object.get("rm", 0).asInt();
-    nu = object.get("nu", 0).asInt();
-    nd = object.get("nd", 0).asInt();
+    nu = object.get("nu", 2).asInt();
+    nd = object.get("nd", 2).asInt();
     ar = object.get("ar", 0).asInt();
-    ru = object.get("ru", 0).asInt();
-    rd = object.get("rd", 0).asInt();
-    lu = object.get("lu", 0).asInt();
-    ld = object.get("ld", 0).asInt();
+    ru = object.get("ru", 2).asInt();
+    rd = object.get("rd", 2).asInt();
+    lu = object.get("lu", 2).asInt();
+    ld = object.get("ld", 2).asInt();
     rv = object.get("rv", 0).asInt();
     rl = object.get("rl", 0).asInt();
     rh = object.get("rh", 0).asInt();
@@ -846,8 +846,8 @@ bool TButton::initTsf(const Json::Value& object)
     mt = object.get("mt", 0).asInt();
     dt = object.get("dt", "").asString();
     im = object.get("im", "").asString();
-    so = object.get("so", 0).asInt();
-    op = object.get("op", 0).asInt();
+    so = object.get("so", 1).asInt();
+    op = object.get("op", "").asString();
     pc = object.get("pc", "").asString();
     pp = object.get("pp", 0).asInt();
     ta = object.get("ta", 0).asInt();
@@ -953,10 +953,10 @@ bool TButton::initTsf(const Json::Value& object)
         bsr.ty = jsr[idx].get("ty", 0).asInt();
         bsr.ww = jsr[idx].get("ww", 0).asInt();
         bsr.et = jsr[idx].get("et", 0).asInt();
-        bsr.oo = jsr[idx].get("oo", 0).asInt();
+        bsr.oo = jsr[idx].get("oo", -1).asInt();
         bsr.md = jsr[idx].get("md", 0).asInt();
         bsr.mr = jsr[idx].get("mr", 0).asInt();
-        bsr.vf = jsr[idx].get("vf", "").asString();
+        bsr.vf = TPalette::qcolorToCol(jsr[idx].get("vf", "").asString());
         sr.push_back(bsr);
     }
 
@@ -12076,6 +12076,7 @@ bool TButton::isSystemButton()
     DECL_TRACER("TButton::isSystemButton()");
 
     int setupPort = gPageManager->getSettings()->getSetupPort();
+    MSG_DEBUG("type: " << type << ", ap: " << ap << ", ad: " << ad << ", cp: " << cp << ", ch: " << ch << ", lp: " << lp << ", lv: " << lv << ", setupPort: " << setupPort);
 
     if (type == MULTISTATE_BARGRAPH && lp == setupPort && TSystem::isSystemButton(lv))
         return true;

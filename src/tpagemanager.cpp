@@ -2747,11 +2747,7 @@ bool TPageManager::readPage(int ID)
     pg->registerCallback(_setBackground);
     pg->registerCallbackDB(_displayButton);
     pg->regCallPlayVideo(_callPlayVideo);
-
-    if (!addPage(pg))
-        return false;
-
-    return true;
+    return addPage(pg);
 }
 
 bool TPageManager::readSubPage(const std::string& name)
@@ -3286,7 +3282,6 @@ bool TPageManager::addPage(TPage* pg)
         setPChain(mPchain);
     }
 
-//    MSG_DEBUG("Added page " << chain->page->getName());
     return true;
 }
 

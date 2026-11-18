@@ -421,7 +421,14 @@ void TPage::initTsf(const string& name)
     for (int idx = 0; idx < static_cast<int>(grad.size()); ++idx)
         bsr.gradientColors.push_back(TPalette::qcolorToCol(grad[idx].asString()));
 
+    // In case there is only 1 color in the array, we must enter another
+    // to have 2 colors. Gradients are always going from a color to a color.
+    // Here we may add the starting color, which is gray.
+    if (bsr.gradientColors.size() == 1)
+        bsr.gradientColors.insert(bsr.gradientColors.begin(), "808080FF");
+
     sr.push_back(bsr);
+    setSR(sr);
 
     if (TPageInterface::getButtons())
         sortButtons();
@@ -799,7 +806,9 @@ void TPage::show()
         target.eraseColor(TColor::getSkiaColor(sr[0].cf));
     else
         target.eraseColor(SK_ColorTRANSPARENT);
-
+    // Beside the solid background color, we may have a gradient color. If one
+    // is defined, we draw it here.
+    drawGradients(&target, sr[0], mPage.width, mPage.height);
     // Draw the background, if any
     if (sr.size() > 0 && (!sr[0].bm.empty() || !sr[0].mi.empty() || haveImage(sr[0])))
     {

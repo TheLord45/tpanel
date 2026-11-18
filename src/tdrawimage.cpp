@@ -220,7 +220,7 @@ bool TDrawImage::drawImage(SkBitmap* bm, int idx)
             return false;
         }
 
-        MSG_DEBUG("Putting bitmap on top of image ...");
+        MSG_DEBUG("Putting bitmap on top of image at position " << position.left << ", " << position.top);
         SkPaint paint;
         paint.setBlendMode(SkBlendMode::kSrcOver);
         SkCanvas can(*bm, SkSurfaceProps(1, kUnknown_SkPixelGeometry));

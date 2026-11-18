@@ -688,7 +688,12 @@ bool TSubPage::createPage(bool force)
         }
 
         if (!noSr)
+        {
             target.eraseColor(TColor::getSkiaColor(mSubpage.sr[0].cf));
+            // Beside the solid background color, we may have a gradient color. If one
+            // is defined, we draw it here.
+            drawGradients(&target, mSubpage.sr[0], mSubpage.width, mSubpage.height);
+        }
         else
         {
             target.eraseColor(SK_ColorTRANSPARENT);

@@ -24,6 +24,7 @@
 #include <core/SkRegion.h>
 #include <core/SkImageFilter.h>
 #include <effects/SkImageFilters.h>
+#include <effects/SkGradient.h>
 
 #include "tpageinterface.h"
 #include "tsystemsound.h"
@@ -311,6 +312,154 @@ bool TPageInterface::drawFrame(PAGE_T& pinfo, SkBitmap* bm)
     paint.setBlendMode(SkBlendMode::kSrcATop);
     target.drawImage(_image, 0, 0, SkSamplingOptions(), &paint);
     return true;
+}
+
+bool TPageInterface::drawGradients(SkBitmap *bm, const Button::SR_T& sr, int width, int height)
+{
+    DECL_TRACER("TPageInterface::drawGradients(SkBitmap *bm, const Button::SR_T& sr, int width, int height)");
+
+    if (!bm)
+    {
+        MSG_WARNING("Got no bitmap to draw on the gradients!");
+        return false;
+    }
+
+    if (sr.gradientColors.size() < 2)
+    {
+        MSG_WARNING("Got no or too less gradient colors! Number colors: " << sr.gradientColors.size())
+        return false;
+    }
+
+    SkCanvas canvas(*bm);
+    canvas.drawColor(SK_ColorTRANSPARENT);                                      // Initialize with transparent color
+    SkPoint linearPoints[2];                                                    // Start and end point of linear gradient
+
+    // Grab all colors and put them into an array
+    vector<SkColor4f> skcolors;
+    vector<string>::const_iterator iter;                                        // Define an iterator to loop through colors
+
+    for (iter = sr.gradientColors.cbegin(); iter != sr.gradientColors.cend(); ++iter)
+        skcolors.push_back(SkColor4f::FromColor(TColor::getSkiaColor(*iter)));
+
+    // Define the coordinates
+    Button::GRAD_TYPE_t gradType = getGradientType(sr.ft);                      // The gradient type
+    MSG_DEBUG("Gradient type: " << gradType);
+    SkScalar lineWidth = 1.0;                                                   // This is for gradients based on a line
+
+    switch(gradType)
+    {
+        case Button::GRAD_SOLID:
+            return true;
+
+        case Button::GRAD_SWEEP:
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(width / 2), static_cast<SkScalar>(height / 2));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(width), static_cast<SkScalar>(height / 2));
+        break;
+
+        case Button::GRAD_RADIAL:
+        {
+            SkScalar px = static_cast<SkScalar>(sr.gx) / 100.0 * static_cast<SkScalar>(width);
+            SkScalar py = static_cast<SkScalar>(sr.gy) / 100.0 * static_cast<SkScalar>(height);
+            linearPoints[0] = SkPoint::Make(px, py);
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(width), static_cast<SkScalar>(height));
+        }
+        break;
+
+        case Button::GRAD_CLCR: // Left to right
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(0), static_cast<SkScalar>(height / 2));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(width), static_cast<SkScalar>(height / 2));
+            lineWidth = static_cast<SkScalar>(height);
+        break;
+
+        case Button::GRAD_TLBR: // Top-left to bottom right
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(0), static_cast<SkScalar>(0));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(width), static_cast<SkScalar>(height));
+            lineWidth = static_cast<SkScalar>(sqrt(pow(static_cast<double>(width), 2.0) + pow(static_cast<double>(height), 2.0)));
+        break;
+
+        case Button::GRAD_CTCB: // Top to bottom
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(width / 2), static_cast<SkScalar>(0));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(width / 2), static_cast<SkScalar>(height));
+            lineWidth = static_cast<SkScalar>(width);
+        break;
+
+        case Button::GRAD_TRBL: // Top-right to bottom-left
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(width), static_cast<SkScalar>(0));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(0), static_cast<SkScalar>(height));
+            lineWidth = static_cast<SkScalar>(sqrt(pow(static_cast<double>(width), 2.0) + pow(static_cast<double>(height), 2.0)));
+        break;
+
+        case Button::GRAD_CRCL: // Right to left
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(width), static_cast<SkScalar>(height / 2));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(0), static_cast<SkScalar>(height / 2));
+            lineWidth = static_cast<SkScalar>(height);
+        break;
+
+        case Button::GRAD_BLTR: // Bottom-left to top-right
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(0), static_cast<SkScalar>(height));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(width), static_cast<SkScalar>(0));
+            lineWidth = static_cast<SkScalar>(sqrt(pow(static_cast<double>(width), 2.0) + pow(static_cast<double>(height), 2.0)));
+        break;
+
+        case Button::GRAD_CBCT: // Bottom to top
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(width / 2), static_cast<SkScalar>(height));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(width / 2), static_cast<SkScalar>(0));
+            lineWidth = static_cast<SkScalar>(width);
+        break;
+
+        case Button::GRAD_BRTL: // Bottom-right to top-left
+            linearPoints[0] = SkPoint::Make(static_cast<SkScalar>(width), static_cast<SkScalar>(height));
+            linearPoints[1] = SkPoint::Make(static_cast<SkScalar>(0), static_cast<SkScalar>(0));
+            lineWidth = static_cast<SkScalar>(sqrt(pow(static_cast<double>(width), 2.0) + pow(static_cast<double>(height), 2.0)));
+        break;
+    }
+
+    sk_sp<SkShader> shader = SkShaders::LinearGradient(linearPoints, {{SkSpan<const SkColor4f>(skcolors.data(), skcolors.size()), {}, SkTileMode::kMirror}, {}});
+    SkPaint paint;                                                              // The painter
+    paint.setAntiAlias(true);                                                   // Make it look better
+
+    if (gradType == Button::GRAD_SWEEP)                                         // This is some kind of circle
+    {
+        paint.setShader(SkShaders::SweepGradient(linearPoints[0],
+                                                 0.0,
+                                                 360.0,
+                                                 {{SkSpan<const SkColor4f>(skcolors.data(), skcolors.size()), {}, SkTileMode::kClamp}, {}}));
+        canvas.drawPaint(paint);                                                // Draw the painter
+    }
+    else if (gradType == Button::GRAD_RADIAL)                                           // This is also a circle but with defined center and radius
+    {
+        paint.setShader(SkShaders::RadialGradient(linearPoints[0],
+                                                  sr.gr,
+                                                  {{SkSpan<const SkColor4f>(skcolors.data(), skcolors.size()), {}, SkTileMode::kClamp}, {}}));
+        canvas.drawPaint(paint);
+    }
+    else
+    {
+        paint.setShader(shader);                                                // Deploy the shader
+        paint.setStrokeWidth(lineWidth);                                        // Set the line width
+        canvas.drawLine(linearPoints[0], linearPoints[1], paint);               // Draw a simple line
+    }
+
+    paint.setShader(NULL);                                                      // Detach shader
+    return true;
+}
+
+Button::GRAD_TYPE_t TPageInterface::getGradientType(const string& grad)
+{
+    DECL_TRACER("TPageInterface::getGradientType(const string& grad)");
+
+    vector<string>::iterator iter;
+    int idx = 0;
+
+    for (iter = grTypes.begin(); iter != grTypes.end(); ++iter)
+    {
+        if (grad == *iter)
+            return static_cast<Button::GRAD_TYPE_t>(idx + 1);
+
+        idx++;
+    }
+
+    return Button::GRAD_SOLID;
 }
 
 Button::POSITION_t TPageInterface::calcImagePosition(PAGE_T *page, int width, int height, Button::CENTER_CODE cc, int line)

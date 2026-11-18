@@ -244,6 +244,13 @@ typedef struct PAGE_T
     std::vector<EVENT_t> eventHide;         // G5: Events to start hiding
 }PAGE_T;
 
+/*
+ * The following tokens define the possibilities to draw gradients. This is only
+ * G5 possible. The gradients may have any number of colors.
+ * This is defined in "tbutton.cpp".
+ */
+extern std::vector<std::string> grTypes;
+
 /**
  * This class in an interface to manage pages and subpages. Both classes of
  * TPage and TSubpage have a lot of identical functions. This functions are
@@ -256,6 +263,7 @@ class TPageInterface : public TSystemButton
 
         bool drawText(PAGE_T& pinfo, SkBitmap *img);
         bool drawFrame(PAGE_T& pinfo, SkBitmap* bm);
+        bool drawGradients(SkBitmap *bm, const Button::SR_T& sr, int width, int height);
 #ifdef _OPAQUE_SKIA_
         bool setOpacity(SkBitmap *bm, int oo);
 #endif
@@ -292,6 +300,7 @@ class TPageInterface : public TSystemButton
         bool tp5Image(SkBitmap *bm, Button::SR_T& sr, int wt, int ht, bool ignFirst=false);
         SkRect justifyBitmap5(Button::SR_T& sr, int wt, int ht, int index, int width, int height, int border_size);
         bool initAnimation(TSubPage *sub, ANIMATION_t *ani);
+        Button::GRAD_TYPE_t getGradientType(const std::string& grad);
 
         template<typename T>
         inline void registerListCallback(Button::TButton *button, T *pg)
