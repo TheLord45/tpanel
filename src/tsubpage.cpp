@@ -593,13 +593,13 @@ void TSubPage::initTsf()
     sr.ec = TPalette::qcolorToCol(bsr.get("ec", "").asString());
     sr.bm = bsr.get("bm", "").asString();
     sr.mi = bsr.get("mi", "").asString();
-    sr.ji = bsr.get("ji", 0).asInt();
+    sr.ji = bsr.get("ji", ORI_CENTER_MIDDLE).asInt();
     sr.jb = bsr.get("jb", ORI_CENTER_MIDDLE).asInt();
     sr.fi = bsr.get("fi", 0).asInt();
     sr.ii = bsr.get("ii", 0).asInt();
     sr.ix = bsr.get("ix", 0).asInt();
     sr.iy = bsr.get("iy", 0).asInt();
-    sr.oo = bsr.get("oo", 0).asInt();
+    sr.oo = bsr.get("oo", -1).asInt();
     sr.te = bsr.get("te", "").asString();
     sr.tx = bsr.get("tx", 0).asInt();
     sr.ty = bsr.get("ty", 0).asInt();

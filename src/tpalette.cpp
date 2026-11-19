@@ -29,6 +29,7 @@
 #include "tconfig.h"
 #include "texpat++.h"
 #include "ttpinit.h"
+#include "tresources.h"
 
 #if __cplusplus < 201402L
 #   error "This module requires at least C++14 standard!"
@@ -422,10 +423,18 @@ void TPalette::addSystemColors()
 
 string TPalette::qcolorToCol(const string& col)
 {
+    DECL_TRACER("TPalette::qcolorToCol(const string& col)");
+
     if (col[0] != '#' || col.length() <= 7)
         return col;
 
     string alpha = col.substr(1, 2);
     string color = col.substr(3);
-    return "#" + color + alpha;
+    string c;
+    c.assign("#");
+    c += color;
+    c += alpha;
+    c = toUpper(c);
+    MSG_DEBUG("Converted color from " << col << " to " << c);
+    return c;
 }

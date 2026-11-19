@@ -321,7 +321,7 @@ TMap::MAP_T TMap::jsonReadCommon(const Json::Value& block)
         return MAP_T();
 
     MAP_T map;
-    map.p = block.get("p", 0).asInt();
+    map.p = block.get("p", 1).asInt();
     map.c = block.get("c", 0).asInt();
     map.ax = block.get("ax", 0).asInt();
     map.pg = block.get("pg", 0).asInt();

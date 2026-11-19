@@ -925,14 +925,14 @@ bool TButton::initTsf(const Json::Value& object)
         for (int i = 0; i < static_cast<int>(jgrc.size()); ++i)
             bsr.gradientColors.push_back(TPalette::qcolorToCol(jgrc[i].asString()));
 
-        bsr.gr = jsr[idx].get("gr", 0).asInt();
+        bsr.gr = jsr[idx].get("gr", 15).asInt();
         bsr.gx = jsr[idx].get("gx", 50).asInt();
         bsr.gy = jsr[idx].get("gy", 50).asInt();
         bsr.sd = jsr[idx].get("sd", "").asString();
         bsr.sb = jsr[idx].get("sb", 0).asInt();
         bsr.ii = jsr[idx].get("ii", 0).asInt();
-        bsr.ji = jsr[idx].get("ji", 0).asInt();
-        bsr.jb = jsr[idx].get("jb", 0).asInt();
+        bsr.ji = jsr[idx].get("ji", ORI_CENTER_MIDDLE).asInt();
+        bsr.jb = jsr[idx].get("jb", ORI_CENTER_MIDDLE).asInt();
         bsr.bx = jsr[idx].get("bx", 0).asInt();
         bsr.by = jsr[idx].get("by", 0).asInt();
         bsr.ix = jsr[idx].get("ix", 0).asInt();
@@ -947,8 +947,8 @@ bool TButton::initTsf(const Json::Value& object)
         else
             bsr.ff = jsr[idx].get("ff", "").asString();
 
-        bsr.fs = jsr[idx].get("fs", 0).asInt();
-        bsr.jt = static_cast<ORIENTATION>(jsr[idx].get("jt", 0).asInt());
+        bsr.fs = jsr[idx].get("fs", 10).asInt();
+        bsr.jt = static_cast<ORIENTATION>(jsr[idx].get("jt", ORI_CENTER_MIDDLE).asInt());
         bsr.tx = jsr[idx].get("tx", 0).asInt();
         bsr.ty = jsr[idx].get("ty", 0).asInt();
         bsr.ww = jsr[idx].get("ww", 0).asInt();
