@@ -40,7 +40,8 @@ class TGrMap
         void setSource(MapSource src) { mMapSource = src; }
         void setTileCachePath(const std::string& path);
         void setWindowSize(int width, int height) { WINDOW_WIDTH = width; WINDOW_HEIGHT = height; }
-
+        SkBitmap upsideDown();
+        SkBitmap leftRight();
 
     protected:
         // Converts lat/lon to tile x,y at zoom z

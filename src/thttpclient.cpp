@@ -32,7 +32,6 @@
 #include <openssl/err.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
-#include <signal.h>
 #include <poll.h>
 
 #include "thttpclient.h"
@@ -239,6 +238,8 @@ char *THTTPClient::tcall(size_t *size, const string& URL, const string& user, co
             memset(buf, 0, sizeof(buf));
             loop++;
         }
+
+        MSG_DEBUG("Read data in " << loop << " loops and got " << pos << " bytes total. Last block bytes: " << rlen);
 
         if (TStreamError::checkFilter(HLOG_DEBUG))
         {

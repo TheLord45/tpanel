@@ -8266,7 +8266,13 @@ bool TButton::drawMap(SkBitmap *bm)
         return false;
 
     if (mLatitude == 0.0 && mLongitude == 0.0)
-        return true;
+    {
+        MSG_DEBUG("Got no valid coordinates!");
+        MSG_WARNING("Setting default coordinates!");
+        mLatitude = 48.208835;
+        mLongitude = 16.372453;
+//        return true;
+    }
 
     MapSource ms;
 
@@ -8278,7 +8284,8 @@ bool TButton::drawMap(SkBitmap *bm)
             ms = GOOGLE;
     }
 
-    string mpath = TConfig::getConfigPath() + "/.tiles";
+    MSG_DEBUG("Using " << (ms == GOOGLE ? "Google" : "OSM") << " as map source...");
+    string mpath = TConfig::getProjectPath() + "/.tiles";
     TGrMap map(mpath);
     map.setWindowSize(wt, ht);
     map.setSource(ms);

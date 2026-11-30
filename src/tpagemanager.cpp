@@ -898,6 +898,19 @@ TPageManager::TPageManager()
     {
         MSG_WARNING("No power up page defined! Setting default page to 1.");
         mActualPage = 1;
+        page = findPage(mActualPage);
+
+        if (page.pageID == mActualPage)
+        {
+            if (readPage(page.name))
+            {
+                MSG_TRACE("Loaded page " << page.name << " as 1st page.");
+            }
+        }
+        else
+        {
+            MSG_ERROR("No page with number 1 found!");
+        }
     }
 
     TPage *pg = getPage(mActualPage);
@@ -1293,7 +1306,7 @@ void TPageManager::initialize()
 
     string projectPath = TConfig::getProjectPath();
 
-    if (!fs::exists(projectPath + "/prj.xma"))
+    if (!fs::exists(projectPath + "/prj.xma") && !fs::exists(projectPath + "/prj_.json"))
         projectPath += "/__system";
 
     if (mAmxNet && mAmxNet->isConnected())
@@ -1353,14 +1366,17 @@ void TPageManager::initialize()
     if (gIcons)
         delete gIcons;
 
-    gIcons = new TIcons();
-
-    if (TError::isError())
+    if (!mTSettings->isG5())
     {
-        PRINT_LAST_ERROR();
-        MSG_ERROR("Initializing icons was not successfull!");
-        surface_mutex.unlock();
-        return;
+        gIcons = new TIcons();
+
+        if (TError::isError())
+        {
+            PRINT_LAST_ERROR();
+            MSG_ERROR("Initializing icons was not successfull!");
+            surface_mutex.unlock();
+            return;
+        }
     }
 
     if (mPageList)
@@ -1384,6 +1400,8 @@ void TPageManager::initialize()
             mActualPage = page.pageID;
         }
     }
+    else
+        mActualPage = 1;
 
     TPage *pg = getPage(mActualPage);
 
@@ -2225,7 +2243,10 @@ TPage *TPageManager::getPage(int pageID)
     DECL_TRACER("TPageManager::getPage(int pageID)");
 
     if (pageID <= 0)
+    {
+        MSG_ERROR("Invalid page number: " << pageID);
         return nullptr;
+    }
 
     PCHAIN_T *p = mPchain;
 
@@ -2237,6 +2258,7 @@ TPage *TPageManager::getPage(int pageID)
         p = p->next;
     }
 
+    MSG_ERROR("Page number " << pageID << " not found!");
     return nullptr;
 }
 
@@ -2245,7 +2267,10 @@ TPage *TPageManager::getPage(const string& name)
     DECL_TRACER("TPageManager::getPage(const string& name)");
 
     if (name.empty())
+    {
+        MSG_ERROR("Got an empty page name!");
         return nullptr;
+    }
 
     PCHAIN_T *p = mPchain;
 
@@ -2257,6 +2282,7 @@ TPage *TPageManager::getPage(const string& name)
         p = p->next;
     }
 
+    MSG_ERROR("Page >>" << name << "<< not found!")
     return nullptr;
 }
 

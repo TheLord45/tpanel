@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 by Andreas Theofilu <andreas@theosys.at>
+ * Copyright (C) 2022 to 2026 by Andreas Theofilu <andreas@theosys.at>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,7 +43,6 @@
 #include <openssl/err.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
-#include <signal.h>
 #include <poll.h>
 #include <sys/ioctl.h>
 #include <net/if.h>
@@ -342,16 +341,32 @@ size_t TSocket::receive(char* buffer, size_t size, bool doPoll)
 
     int proto = 0;
     bool retry = false;
-    std::chrono::system_clock::time_point end = std::chrono::system_clock::now() + std::chrono::seconds(10);
+    std::chrono::system_clock::time_point end = std::chrono::system_clock::now() + std::chrono::seconds(300);
 
-    if (!mConnected || buffer == nullptr || (mEncrypted && mSsl == nullptr))
+    if (!mConnected)
+    {
+        MSG_ERROR("No valid connection to receive data!");
         return npos;
+    }
+
+    if (!buffer || !size)
+    {
+        MSG_ERROR("No buffer or no buffer size!");
+        return npos;
+    }
+
+    if (mEncrypted && !mSsl)
+    {
+        MSG_ERROR("SSL not initialized!");
+        return npos;
+    }
 
     if (!mEncrypted)
         proto = 0;
     else
         proto = 1;
 
+    MSG_DEBUG("Using protocol " << (proto == 0 ? "HTTP" : "HTTPS") << " for reading" << (doPoll ? " and polling..." : "..."));
     struct pollfd pfd;
     int nfds = 1;       // Only one entry in structure
 
@@ -363,10 +378,10 @@ size_t TSocket::receive(char* buffer, size_t size, bool doPoll)
     do
     {
         if (doPoll)
-            s = poll(&pfd, nfds, 10000);    // FIXME: Make the timeout configurable.
+            s = poll(&pfd, nfds, 10000);
         else
             s = 1;
-
+MSG_DEBUG("Poll state: " << s);
         if (s < 0)
         {
             close();
@@ -469,14 +484,30 @@ ssize_t TSocket::send(char* buffer, size_t size)
     bool retry = false;
     std::chrono::system_clock::time_point end = std::chrono::system_clock::now() + std::chrono::seconds(10);
 
-    if (!mConnected || buffer == nullptr || (mEncrypted && mSsl == nullptr))
+    if (!mConnected)
+    {
+        MSG_ERROR("No network connection!");
         return npos;
+    }
+
+    if (!buffer)
+    {
+        MSG_ERROR("No valid buffer!");
+        return npos;
+    }
+
+    if (mEncrypted && !mSsl)
+    {
+        MSG_ERROR("SSL was not initialized! Necessary for encrypted connection.");
+        return npos;
+    }
 
     if (!mEncrypted)
         proto = 0;
     else
         proto = 1;
 
+    MSG_DEBUG("Sending request " << (proto == 0 ? "plain" : "encrypted") <<  "...");
     struct pollfd pfd;
     int nfds = 1;       // Only one entry in structure
 

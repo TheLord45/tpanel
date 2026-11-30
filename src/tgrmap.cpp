@@ -68,14 +68,86 @@ void TGrMap::createMap(SkBitmap& bmp)
 
     mSurface = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(WINDOW_WIDTH, WINDOW_HEIGHT));
     // Initial marker position
-    if (mMarkerLat == 0.0)
+    if (mMarkerLat == 0.0 && mMarkerLon == 0.0)
+    {
         mMarkerLat = 48.199453;
-
-    if (mMarkerLon == 0.0)
         mMarkerLon = 16.328604;
+    }
 
     centerOnMarker();
     bmp = draw();
+}
+
+SkBitmap TGrMap::upsideDown()
+{
+    DECL_TRACER("TGrMap::upsideDown()");
+
+    SkPixmap pixmap;
+
+    if (!mSurface->peekPixels(&pixmap))
+        return SkBitmap();
+
+    int height = pixmap.height();
+    int rowBytes = pixmap.rowBytes();
+    const void* srcPixels = pixmap.addr();
+
+    // Allocate buffer for flipped pixels
+    vector<uint8_t> flippedPixels(rowBytes * height);
+
+    for (int y = 0; y < height; ++y)
+    {
+        // Copy row y from bottom to top
+        const uint8_t* srcRow = static_cast<const uint8_t*>(srcPixels) + (height - 1 - y) * rowBytes;
+        uint8_t* dstRow = flippedPixels.data() + y * rowBytes;
+        memcpy(dstRow, srcRow, rowBytes);
+    }
+
+    SkBitmap bmp;
+
+    if (!bmp.tryAllocPixels(pixmap.info()))
+    {
+        MSG_ERROR("Error allocating pixels!");
+        return SkBitmap();
+    }
+
+    bmp.setPixels(flippedPixels.data());
+    return bmp;
+}
+
+SkBitmap TGrMap::leftRight()
+{
+    DECL_TRACER("TGrMap::leftRight()");
+
+    SkPixmap pixmap;
+
+    if (!mSurface->peekPixels(&pixmap))
+        return SkBitmap();
+
+    int width = pixmap.width();
+    int rowBytes = pixmap.rowBytes();
+    const void* srcPixels = pixmap.addr();
+
+    // Allocate buffer for flipped pixels
+    vector<uint8_t> flippedPixels(rowBytes * width);
+
+    for (int x = 0; x < width; ++x)
+    {
+        // Copy row y from bottom to top
+        const uint8_t* srcRow = static_cast<const uint8_t*>(srcPixels) + (width - 1 - x) * rowBytes;
+        uint8_t* dstRow = flippedPixels.data() + x * rowBytes;
+        memcpy(dstRow, srcRow, rowBytes);
+    }
+
+    SkBitmap bmp;
+
+    if (!bmp.tryAllocPixels(pixmap.info()))
+    {
+        MSG_ERROR("Error allocating pixels!");
+        return SkBitmap();
+    }
+
+    bmp.setPixels(flippedPixels.data());
+    return bmp;
 }
 
 void TGrMap::centerOnMarker()
@@ -142,9 +214,13 @@ SkBitmap TGrMap::draw()
     mPaint.setStrokeWidth(2);
     canvas->drawLine(mx - 5, my, mx + 5, my, mPaint);
     canvas->drawLine(mx, my - 5, mx, my + 5, mPaint);
+    SkBitmap bm;
 
+    bm.allocN32Pixels(WINDOW_WIDTH, WINDOW_HEIGHT);
+    mSurface->readPixels(bm, 0, 0);
+    return bm;
     // The resulting map is upside down. Therefore we must turn it by 180°.
-    SkPixmap pixmap;
+/*    SkPixmap pixmap;
 
     if (mSurface->peekPixels(&pixmap))
     {
@@ -177,6 +253,7 @@ SkBitmap TGrMap::draw()
     }
 
     return SkBitmap();
+*/
 }
 
 // Converts lat/lon to tile x,y at zoom z

@@ -141,6 +141,7 @@ sk_sp<SkImage> TTileCache::getTile(int x, int y, int z, MapSource source)
     else
         url = "https://tile.openstreetmap.org/" + to_string(z) + "/" + to_string(x) + "/" + to_string(y) + ".png";
 
+    MSG_DEBUG("Downloading tile from: " << url << "...");
     THTTPClient WEBClient;
 
     try
@@ -228,6 +229,7 @@ void TTileCache::setTilePath(const string& path)
         {
             fs::create_directories(path);
             mTileCache = path;
+            MSG_DEBUG("Tile cache >>" << path << "<< was created.");
         }
     }
     catch(std::exception& e)
@@ -292,6 +294,12 @@ bool TTileCache::putTileToFile(int x, int y, int z, MapSource source, const sk_s
 {
     DECL_TRACER("TTileCache::putTileToFile(int x, int y, int z, MapSource source, const sk_sp<SkImage>& img)");
 
+    if (!img)
+    {
+        MSG_ERROR("No or invalid image!");
+        return false;
+    }
+
     string fname = mTileCache + "/" + to_string(source) + "/" + to_string(x) + "." + to_string(y) + "." + to_string(z) + ".png";
 
     // Here we check whether the file is older then 7 days. If so, we overwrite
@@ -313,6 +321,15 @@ bool TTileCache::putTileToFile(int x, int y, int z, MapSource source, const sk_s
     {
         ostr.open(fname, std::ios::binary);
         sk_sp<const SkData> ref = img->refEncodedData();
+
+        if (!ref)
+        {
+            MSG_ERROR("Have no data to write! reference error.");
+            ostr.close();
+            return false;
+        }
+
+        MSG_DEBUG("Writing " << ref->size() << " of data to file " << fname);
         ostr.write(static_cast<const char *>(ref->data()), ref->size());
         ostr.close();
     }
